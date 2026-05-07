@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 import { useState, useEffect } from "react";
 import LandingPage from "./components/LandingPage";
 import OnboardingFlow from "./components/OnboardingFlow";
