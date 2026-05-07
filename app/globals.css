@@ -31,6 +31,16 @@ body {
   100% { background-position: 200% 0; }
 }
 
+@keyframes slideIn {
+  0% { opacity: 0; transform: translateX(40px) scale(0.9); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes slideOut {
+  0% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(40px) scale(0.9); }
+}
+
 .float-animation {
   animation: float 4s ease-in-out infinite;
 }

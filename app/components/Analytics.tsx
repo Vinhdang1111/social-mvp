@@ -75,10 +75,10 @@ export default function Analytics({ user }: Props) {
             </h3>
             <div className="flex items-end gap-2 h-24 mb-3">
               {weeklyData.map((d) => (
-                <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
+                <div key={d.day} className="flex-1 flex flex-col justify-end h-full">
                   <div
-                    className="w-full rounded-t-sm bg-gradient-to-t from-indigo-600 to-indigo-400 transition-all"
-                    style={{ height: `${(d.tasks / maxTasks) * 100}%` }}
+                    className="w-full rounded-t-sm bg-gradient-to-t from-indigo-600 to-indigo-400 transition-all duration-700"
+                    style={{ height: `${Math.max((d.tasks / maxTasks) * 96, 4)}px` }}
                   />
                 </div>
               ))}
@@ -102,10 +102,10 @@ export default function Analytics({ user }: Props) {
             </h3>
             <div className="flex items-end gap-2 h-24 mb-3">
               {weeklyData.map((d) => (
-                <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
+                <div key={d.day} className="flex-1 flex flex-col justify-end h-full">
                   <div
-                    className={`w-full rounded-t-sm transition-all ${d.earnings > 0 ? "bg-gradient-to-t from-green-600 to-green-400" : "bg-white/5"}`}
-                    style={{ height: d.earnings > 0 ? `${(d.earnings / maxEarnings) * 100}%` : "8%" }}
+                    className={`w-full rounded-t-sm transition-all duration-700 ${d.earnings > 0 ? "bg-gradient-to-t from-green-600 to-green-400" : "bg-white/10"}`}
+                    style={{ height: d.earnings > 0 ? `${Math.max((d.earnings / maxEarnings) * 96, 4)}px` : "4px" }}
                   />
                 </div>
               ))}

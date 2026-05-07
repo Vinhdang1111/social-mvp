@@ -121,6 +121,40 @@ Chướng ngại vật cụ thể nào đang cản đường bạn? Hãy nói th
 
 const now = () => new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 
+// Render markdown: **bold**, *italic*, xuống dòng
+function renderMarkdown(text: string): React.ReactNode[] {
+  const lines = text.split("\n");
+  return lines.map((line, lineIdx) => {
+    // Parse inline bold/italic trong từng dòng
+    const parts: React.ReactNode[] = [];
+    const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g;
+    let lastIndex = 0;
+    let match;
+    let key = 0;
+    while ((match = regex.exec(line)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(<span key={key++}>{line.slice(lastIndex, match.index)}</span>);
+      }
+      if (match[2] !== undefined) {
+        parts.push(<strong key={key++} className="text-white font-semibold">{match[2]}</strong>);
+      } else if (match[3] !== undefined) {
+        parts.push(<em key={key++} className="text-slate-300 italic">{match[3]}</em>);
+      }
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < line.length) {
+      parts.push(<span key={key++}>{line.slice(lastIndex)}</span>);
+    }
+    if (parts.length === 0) parts.push(<span key={0}>{line}</span>);
+    return (
+      <span key={lineIdx}>
+        {parts}
+        {lineIdx < lines.length - 1 && <br />}
+      </span>
+    );
+  });
+}
+
 export default function AIMentor({ user }: Props) {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -199,12 +233,12 @@ export default function AIMentor({ user }: Props) {
               {msg.role === "ai" ? "🤖" : user.name[0]}
             </div>
             <div className={`max-w-[80%] ${msg.role === "user" ? "items-end" : "items-start"} flex flex-col gap-1`}>
-              <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-line ${
+              <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
                 msg.role === "ai"
                   ? "bg-white/5 border border-white/8 text-slate-200 rounded-tl-sm"
                   : "bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-tr-sm"
               }`}>
-                {msg.text}
+                {msg.role === "ai" ? renderMarkdown(msg.text) : msg.text}
               </div>
               <span className="text-slate-600 text-xs px-1">{msg.time}</span>
             </div>

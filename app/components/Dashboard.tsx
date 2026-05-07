@@ -19,8 +19,6 @@ const todayMissions = [
   { id: 5, task: "Ghi lại tiến độ vào nhật ký", xp: 15, done: true, time: "5 phút" },
 ];
 
-const monthlyStreak = Array.from({ length: 31 }, (_, i) => i < 12);
-
 const aiMessages = [
   "Bạn kiên trì hơn 82% người mới bắt đầu trong tuần này. Tiếp tục phát huy.",
   "Sản lượng nội dung của bạn đang cải thiện. Ngày 12 — bạn đã vượt qua giai đoạn bỏ cuộc đầu tiên.",
@@ -33,6 +31,12 @@ const recentWins = [
   { user: "Thu Hà", win: "Streak 30 ngày đạt được!", time: "6 giờ trước", xp: 500 },
 ];
 
+interface Toast {
+  id: number;
+  text: string;
+  color: string;
+}
+
 export default function Dashboard({ user, setUser, setView, authUserId }: Props) {
   const [missions, setMissions] = useState(todayMissions);
   const [timerActive, setTimerActive] = useState(false);
@@ -41,11 +45,22 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
   const [journal, setJournal] = useState("");
   const [journalSaved, setJournalSaved] = useState(false);
   const [aiMsg] = useState(aiMessages[Math.floor(Math.random() * aiMessages.length)]);
+  const [toasts, setToasts] = useState<Toast[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Streak calendar dùng user.streak thực tế
+  const monthlyStreak = Array.from({ length: 31 }, (_, i) => i < user.streak);
 
   const completedMissions = missions.filter((m) => m.done).length;
   const xpEarned = missions.filter((m) => m.done).reduce((s, m) => s + m.xp, 0);
   const xpToNext = 4000;
+
+  // Hiển thị toast notification
+  const showToast = (text: string, color: string) => {
+    const id = Date.now();
+    setToasts((prev) => [...prev, { id, text, color }]);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 2500);
+  };
 
   // Timer countdown
   useEffect(() => {
@@ -53,16 +68,23 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
       timerRef.current = setInterval(() => setTimerSecs((s) => s - 1), 1000);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
-      if (timerSecs === 0) setTimerActive(false);
+      if (timerSecs === 0) {
+        setTimerActive(false);
+        showToast("🍅 Pomodoro hoàn thành! Nghỉ ngơi 5 phút.", "bg-indigo-500");
+      }
     }
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [timerActive, timerSecs]);
 
   const toggleMission = async (id: number) => {
     let xpDelta = 0;
+    let completing = false;
+    let missionXp = 0;
     const updated = missions.map((m) => {
       if (m.id === id) {
+        completing = !m.done;
         xpDelta = m.done ? -m.xp : m.xp;
+        missionXp = m.xp;
         return { ...m, done: !m.done };
       }
       return m;
@@ -70,6 +92,10 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
     setMissions(updated);
     const newXp = user.xp + xpDelta;
     setUser({ ...user, xp: newXp });
+    // Hiện toast khi hoàn thành (không khi bỏ tick)
+    if (completing) {
+      showToast(`⚡ +${missionXp} XP kiếm được!`, "bg-indigo-500");
+    }
     if (authUserId) {
       await supabase.from("profiles").update({ xp: newXp }).eq("id", authUserId);
     }
@@ -86,12 +112,14 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
       }, { onConflict: "user_id,date" });
     }
     setJournalSaved(true);
+    showToast("📓 Nhật ký đã lưu!", "bg-purple-500");
     setTimeout(() => setJournalSaved(false), 2000);
   };
 
   const addEarnings = async (amt: number) => {
     const newEarnings = user.earnings + amt;
     setUser({ ...user, earnings: newEarnings });
+    showToast(`💰 +${amt}$ đã ghi nhận!`, "bg-green-600");
     if (authUserId) {
       await supabase.from("profiles").update({ earnings: newEarnings }).eq("id", authUserId);
     }
@@ -102,6 +130,19 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
 
   return (
     <div className="min-h-screen bg-[#0a0a0f] pt-16 md:pt-20 pb-24 md:pb-10 px-4">
+      {/* Toast Notifications */}
+      <div className="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`${t.color} text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg animate-bounce`}
+            style={{ animation: "slideIn 0.3s ease-out" }}
+          >
+            {t.text}
+          </div>
+        ))}
+      </div>
+
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-8">
