@@ -24,13 +24,20 @@ export default function AuthModal({ onClose, defaultTab = "signup" }: Props) {
     setLoading(true);
 
     if (tab === "signup") {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { name: name || "Builder" } },
       });
-      if (error) setError(error.message);
-      else setSuccess("Kiểm tra email để xác nhận tài khoản!");
+      if (error) {
+        setError(error.message);
+      } else if (data.session) {
+        // Email confirmation tắt → đã login ngay
+        onClose();
+      } else {
+        // Email confirmation bật → cần verify email
+        setSuccess("Kiểm tra email để xác nhận tài khoản!");
+      }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError("Email hoặc mật khẩu không đúng.");

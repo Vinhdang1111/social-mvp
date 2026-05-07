@@ -48,8 +48,12 @@ export default function App() {
   useEffect(() => {
     if (profile) {
       setLocalUser(profile);
-      setOnboardingDone(profile.path !== "Tiếp Thị Liên Kết" || profile.xp > 0);
-      if (view === "landing") setView("dashboard");
+      const hasOnboarded = profile.xp > 0 || profile.streak > 0 || profile.path !== "Tiếp Thị Liên Kết";
+      setOnboardingDone(hasOnboarded);
+      if (view === "landing" || view === "onboarding") {
+        setView(hasOnboarded ? "dashboard" : "onboarding");
+      }
+      setShowAuth(false);
     }
   }, [profile]);
 
