@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { UserProfile, AppView } from "../page";
 import { supabase } from "../../lib/supabase";
-import { Flame, Zap, DollarSign, CheckCircle, Circle, Timer, TrendingUp, MessageSquare, Trophy, Plus, Save } from "lucide-react";
+import { Flame, Zap, DollarSign, CheckCircle, Circle, Timer, TrendingUp, MessageSquare, Trophy, Plus, Save, Lock } from "lucide-react";
 
 interface Props {
   user: UserProfile;
@@ -11,13 +11,59 @@ interface Props {
   authUserId?: string;
 }
 
-const todayMissions = [
-  { id: 1, task: "Đăng một nội dung lên mạng xã hội", xp: 50, done: false, time: "15 phút" },
-  { id: 2, task: "Nghiên cứu 3 chiến lược đối thủ", xp: 30, done: true, time: "20 phút" },
-  { id: 3, task: "Trả lời 5 bình luận hoặc tin nhắn", xp: 20, done: false, time: "10 phút" },
-  { id: 4, task: "Viết 5 hook nội dung hấp dẫn", xp: 40, done: false, time: "25 phút" },
-  { id: 5, task: "Ghi lại tiến độ vào nhật ký", xp: 15, done: true, time: "5 phút" },
-];
+type Mission = { id: number; task: string; xp: number; done: boolean; time: string };
+
+const missionsByPath: Record<string, Mission[]> = {
+  "Trading": [
+    { id: 1, task: "Phân tích 1 chart và viết nhận xét", xp: 50, done: false, time: "15 phút" },
+    { id: 2, task: "Ghi lại 1 setup trade vào journal", xp: 40, done: false, time: "10 phút" },
+    { id: 3, task: "Review lại trade hôm qua — lỗi & bài học", xp: 30, done: false, time: "15 phút" },
+    { id: 4, task: "Đặt mức risk tối đa cho ngày hôm nay", xp: 20, done: false, time: "5 phút" },
+    { id: 5, task: "Đọc 1 bài phân tích thị trường", xp: 15, done: false, time: "10 phút" },
+  ],
+  "Tiếp Thị Liên Kết": [
+    { id: 1, task: "Đăng 1 nội dung review sản phẩm", xp: 50, done: false, time: "20 phút" },
+    { id: 2, task: "Nghiên cứu 1 sản phẩm affiliate tiềm năng", xp: 30, done: false, time: "15 phút" },
+    { id: 3, task: "Trả lời 5 comment hoặc inbox", xp: 20, done: false, time: "10 phút" },
+    { id: 4, task: "Viết 3 hook nội dung cho ngày mai", xp: 40, done: false, time: "20 phút" },
+    { id: 5, task: "Kiểm tra click & conversion hôm nay", xp: 15, done: false, time: "5 phút" },
+  ],
+  "YouTube": [
+    { id: 1, task: "Quay hoặc edit 1 đoạn video", xp: 50, done: false, time: "30 phút" },
+    { id: 2, task: "Nghiên cứu 3 video viral trong ngách", xp: 30, done: false, time: "20 phút" },
+    { id: 3, task: "Viết script hoặc outline cho video tiếp theo", xp: 40, done: false, time: "20 phút" },
+    { id: 4, task: "Trả lời comment trên kênh", xp: 20, done: false, time: "10 phút" },
+    { id: 5, task: "Tối ưu thumbnail hoặc title 1 video cũ", xp: 15, done: false, time: "10 phút" },
+  ],
+  "Kinh Doanh AI": [
+    { id: 1, task: "Build hoặc cải thiện 1 tính năng AI tool", xp: 50, done: false, time: "30 phút" },
+    { id: 2, task: "Test 1 prompt mới và ghi lại kết quả", xp: 30, done: false, time: "15 phút" },
+    { id: 3, task: "Tìm 1 use case mới cho AI trong ngách của bạn", xp: 40, done: false, time: "20 phút" },
+    { id: 4, task: "Chia sẻ 1 tip AI lên mạng xã hội", xp: 20, done: false, time: "10 phút" },
+    { id: 5, task: "Đọc 1 bài về AI trend mới nhất", xp: 15, done: false, time: "10 phút" },
+  ],
+  "Freelancing": [
+    { id: 1, task: "Gửi 3 proposal cho khách hàng tiềm năng", xp: 50, done: false, time: "30 phút" },
+    { id: 2, task: "Cải thiện 1 phần trong portfolio", xp: 40, done: false, time: "20 phút" },
+    { id: 3, task: "Học 1 kỹ năng mới trong 20 phút", xp: 30, done: false, time: "20 phút" },
+    { id: 4, task: "Follow up 1 khách hàng cũ hoặc lead", xp: 20, done: false, time: "10 phút" },
+    { id: 5, task: "Đăng 1 bài showcase công việc", xp: 15, done: false, time: "10 phút" },
+  ],
+  "TikTok Content": [
+    { id: 1, task: "Quay và đăng 1 video TikTok hôm nay", xp: 50, done: false, time: "20 phút" },
+    { id: 2, task: "Research 5 trend đang viral", xp: 30, done: false, time: "15 phút" },
+    { id: 3, task: "Tương tác với 10 video trong ngách", xp: 20, done: false, time: "10 phút" },
+    { id: 4, task: "Viết hook cho 3 video tiếp theo", xp: 40, done: false, time: "15 phút" },
+    { id: 5, task: "Phân tích 1 video của bạn — tại sao reach thấp/cao", xp: 15, done: false, time: "10 phút" },
+  ],
+  "Dropshipping": [
+    { id: 1, task: "Research 3 sản phẩm winning tiềm năng", xp: 50, done: false, time: "20 phút" },
+    { id: 2, task: "Tối ưu 1 ad đang chạy hoặc tạo ad mới", xp: 40, done: false, time: "25 phút" },
+    { id: 3, task: "Kiểm tra đơn hàng và fulfillment hôm nay", xp: 20, done: false, time: "10 phút" },
+    { id: 4, task: "Đọc và trả lời review của khách", xp: 15, done: false, time: "10 phút" },
+    { id: 5, task: "Phân tích data store: CTR, ROAS, AOV", xp: 30, done: false, time: "15 phút" },
+  ],
+};
 
 const aiMessages = [
   "Bạn kiên trì hơn 82% người mới bắt đầu trong tuần này. Tiếp tục phát huy.",
@@ -38,7 +84,8 @@ interface Toast {
 }
 
 export default function Dashboard({ user, setUser, setView, authUserId }: Props) {
-  const [missions, setMissions] = useState(todayMissions);
+  const pathMissions = missionsByPath[user.path] ?? missionsByPath["Tiếp Thị Liên Kết"];
+  const [missions, setMissions] = useState<Mission[]>(pathMissions);
   const [timerActive, setTimerActive] = useState(false);
   const [timerSecs, setTimerSecs] = useState(25 * 60);
   const [mood, setMood] = useState<number | null>(null);
@@ -47,6 +94,15 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
   const [aiMsg] = useState(aiMessages[Math.floor(Math.random() * aiMessages.length)]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Reset missions khi path thay đổi
+  useEffect(() => {
+    const newMissions = missionsByPath[user.path] ?? missionsByPath["Tiếp Thị Liên Kết"];
+    setMissions(newMissions.map(m => ({ ...m, done: false })));
+  }, [user.path]);
+
+  // Unlock tính năng sau khi hoàn thành ít nhất 1 nhiệm vụ
+  const featuresUnlocked = missions.some((m) => m.done);
 
   // Streak calendar dùng user.streak thực tế
   const monthlyStreak = Array.from({ length: 31 }, (_, i) => i < user.streak);
@@ -339,24 +395,52 @@ export default function Dashboard({ user, setUser, setView, authUserId }: Props)
               </div>
             </div>
 
-            {/* Tin nhắn AI Mentor */}
-            <div className="glass rounded-2xl p-5 border border-indigo-500/20 bg-indigo-500/5">
+            {/* AI Mentor — lock cho đến khi hoàn thành 1 nhiệm vụ */}
+            <div className={`glass rounded-2xl p-5 border transition-all ${featuresUnlocked ? "border-indigo-500/20 bg-indigo-500/5" : "border-white/5 opacity-60"}`}>
               <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-sm">
                   🤖
                 </div>
-                <div>
+                <div className="flex-1">
                   <p className="text-white text-sm font-semibold">AI Mentor</p>
-                  <p className="text-slate-500 text-xs">Dành riêng cho bạn</p>
+                  <p className="text-slate-500 text-xs">{featuresUnlocked ? "Dành riêng cho bạn" : "Hoàn thành 1 nhiệm vụ để mở khóa"}</p>
                 </div>
+                {!featuresUnlocked && <Lock size={14} className="text-slate-600" />}
               </div>
-              <p className="text-slate-300 text-sm leading-relaxed italic">&ldquo;{aiMsg}&rdquo;</p>
-              <button
-                onClick={() => setView("mentor")}
-                className="mt-3 w-full text-indigo-400 text-xs border border-indigo-500/20 rounded-lg py-2 hover:bg-indigo-500/10 transition-colors"
-              >
-                Chat với AI Mentor →
-              </button>
+              {featuresUnlocked ? (
+                <>
+                  <p className="text-slate-300 text-sm leading-relaxed italic">&ldquo;{aiMsg}&rdquo;</p>
+                  <button
+                    onClick={() => setView("mentor")}
+                    className="mt-3 w-full text-indigo-400 text-xs border border-indigo-500/20 rounded-lg py-2 hover:bg-indigo-500/10 transition-colors"
+                  >
+                    Chat với AI Mentor →
+                  </button>
+                </>
+              ) : (
+                <p className="text-slate-600 text-xs">Tick xong 1 nhiệm vụ bên trái để AI Mentor nói chuyện với bạn.</p>
+              )}
+            </div>
+
+            {/* Cộng đồng — lock */}
+            <div className={`glass rounded-2xl p-5 border transition-all ${featuresUnlocked ? "border-white/5" : "border-white/5 opacity-60"}`}>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-white font-bold flex items-center gap-2">
+                  <TrendingUp size={16} className="text-green-400" />
+                  Cộng Đồng
+                </h2>
+                {!featuresUnlocked && <Lock size={14} className="text-slate-600" />}
+              </div>
+              {featuresUnlocked ? (
+                <button
+                  onClick={() => setView("social")}
+                  className="w-full text-green-400 text-xs border border-green-500/20 rounded-lg py-2 hover:bg-green-500/10 transition-colors"
+                >
+                  Xem bảng tin cộng đồng →
+                </button>
+              ) : (
+                <p className="text-slate-600 text-xs">Hoàn thành 1 nhiệm vụ hôm nay để xem cộng đồng.</p>
+              )}
             </div>
 
             {/* Chiến thắng gần đây */}

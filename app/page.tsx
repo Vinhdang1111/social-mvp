@@ -10,7 +10,6 @@ import Analytics from "./components/Analytics";
 import Navbar from "./components/Navbar";
 import AuthModal from "./components/AuthModal";
 import { useAuth } from "./hooks/useAuth";
-import { supabase } from "../lib/supabase";
 import { Loader2 } from "lucide-react";
 
 export type AppView = "landing" | "onboarding" | "dashboard" | "social" | "mentor" | "analytics";
@@ -88,7 +87,7 @@ export default function App() {
     const merged = { ...user, ...profileData };
     setLocalUser(merged);
     if (authUser) {
-      await supabase.from("profiles").update(profileData).eq("id", authUser.id);
+      await updateProfile(profileData); // cập nhật cả Supabase lẫn profile state local
     }
     setOnboardingDone(true);
     setView("dashboard");
