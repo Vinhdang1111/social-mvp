@@ -38,11 +38,21 @@ const defaultUser: UserProfile = {
 export default function App() {
   const { session, user: authUser, profile, loading, updateProfile, signOut } = useAuth();
 
-  const [view, setView] = useState<AppView>("landing");
+  const [view, setView] = useState<AppView>(() => {
+    if (typeof window === "undefined") return "landing";
+    return (localStorage.getItem("bos_view") as AppView) ?? "landing";
+  });
   const [localUser, setLocalUser] = useState<UserProfile>(defaultUser);
-  const [onboardingDone, setOnboardingDone] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("bos_onboarded") === "true";
+  });
   const [showAuth, setShowAuth] = useState(false);
   const [authTab, setAuthTab] = useState<"login" | "signup">("signup");
+
+  // Persist view + onboarding state
+  useEffect(() => { localStorage.setItem("bos_view", view); }, [view]);
+  useEffect(() => { localStorage.setItem("bos_onboarded", String(onboardingDone)); }, [onboardingDone]);
 
   // Khi đã đăng nhập, sync profile từ Supabase
   useEffect(() => {
@@ -91,6 +101,8 @@ export default function App() {
 
   const handleSignOut = async () => {
     await signOut();
+    localStorage.removeItem("bos_view");
+    localStorage.removeItem("bos_onboarded");
     setView("landing");
     setOnboardingDone(false);
     setLocalUser(defaultUser);
